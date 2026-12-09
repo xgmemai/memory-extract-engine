@@ -553,7 +553,15 @@ pub fn plan(a: PlanInput<'_>) -> Plan {
                 .filter(|(_, f)| f.entity_id == subject.entity_id)
                 .map(|(i, f)| {
                     let value = f.claims.iter().map(|x| sim.sim(&c.object, &x.value_text)).fold(0.0, f64::max);
-                    (i, match_score(1.0, value, predicate_similarity(&c.predicate, &f.predicate), scope_similarity(&scope_key, &f.scope_key)))
+                    (
+                        i,
+                        match_score(
+                            1.0,
+                            value,
+                            predicate_similarity(&c.predicate, &f.predicate),
+                            scope_similarity(&scope_key, &f.scope_key),
+                        ),
+                    )
                 })
                 .collect();
             scored.sort_by(|x, y| y.1.total_cmp(&x.1).then_with(|| facts[x.0].fact_id.cmp(&facts[y.0].fact_id)));
@@ -592,11 +600,8 @@ pub fn plan(a: PlanInput<'_>) -> Plan {
         let same: Option<ExistingClaim> = {
             let claims = &facts[fi].claims;
             claims.iter().find(|x| x.value_norm == value_norm).cloned().or_else(|| {
-                let mut near: Vec<(&ExistingClaim, f64)> = claims
-                    .iter()
-                    .map(|x| (x, sim.sim(&value_norm, &x.value_norm)))
-                    .filter(|(_, s)| *s >= th.value_match)
-                    .collect();
+                let mut near: Vec<(&ExistingClaim, f64)> =
+                    claims.iter().map(|x| (x, sim.sim(&value_norm, &x.value_norm))).filter(|(_, s)| *s >= th.value_match).collect();
                 near.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.claim_id.cmp(&y.0.claim_id)));
                 near.first().map(|(x, _)| (*x).clone())
             })
@@ -627,7 +632,12 @@ pub fn plan(a: PlanInput<'_>) -> Plan {
         }
         if let Some(to) = &object_entity_id {
             if !p.relations.iter().any(|r| r.claim_id == claim_id) {
-                p.relations.push(Relation { from: subject.entity_id.clone(), to: to.clone(), predicate: fact_predicate.clone(), claim_id: claim_id.clone() });
+                p.relations.push(Relation {
+                    from: subject.entity_id.clone(),
+                    to: to.clone(),
+                    predicate: fact_predicate.clone(),
+                    claim_id: claim_id.clone(),
+                });
             }
         }
         touched.insert(claim_id.clone());

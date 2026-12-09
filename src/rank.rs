@@ -152,7 +152,8 @@ mod tests {
             valid_from: vf.map(String::from),
             observed_at: Some(obs.into()),
         };
-        let items = [c("a100", &["g6e"], Some("2026-12-01T00:00:00Z"), at), c("h100", &[], None, at), c("g6e", &[], None, "2026-12-09T00:00:00Z")];
+        let items =
+            [c("a100", &["g6e"], Some("2026-12-01T00:00:00Z"), at), c("h100", &[], None, at), c("g6e", &[], None, "2026-12-09T00:00:00Z")];
         let order: Vec<&str> = timeline_order(&items).into_iter().map(|i| items[i].claim_id.as_str()).collect();
         assert_eq!(order, ["g6e", "a100", "h100"]);
     }

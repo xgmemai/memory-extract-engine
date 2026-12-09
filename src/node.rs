@@ -2,6 +2,9 @@
 //! are both far faster than building objects one N-API call per field. index.js wraps these
 //! `*Json` functions into the object API the server uses.
 
+// Every item here is reached from JavaScript through the #[napi] exports, which rustc cannot see.
+#![allow(dead_code)]
+
 use napi::{Error, Result};
 use napi_derive::napi;
 use serde::de::DeserializeOwned;

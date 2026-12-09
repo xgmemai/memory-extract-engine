@@ -25,9 +25,8 @@ use crate::text::{chunk, normalize_name, normalize_predicate};
 /// Bump when extraction output changes: stored extractions of another version are redone.
 pub const EXTRACTION_VERSION: u32 = 1;
 
-pub const ENTITY_TYPES: [&str; 12] = [
-    "PROJECT", "PERSON", "ORGANIZATION", "PRODUCT", "SERVICE", "COMPONENT", "TECHNOLOGY", "CONCEPT", "FILE", "CONFIG", "CODE", "OTHER",
-];
+pub const ENTITY_TYPES: [&str; 12] =
+    ["PROJECT", "PERSON", "ORGANIZATION", "PRODUCT", "SERVICE", "COMPONENT", "TECHNOLOGY", "CONCEPT", "FILE", "CONFIG", "CODE", "OTHER"];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Chunk {
@@ -111,7 +110,11 @@ fn path_char(c: char) -> bool {
 static LEXICAL: LazyLock<Vec<Lexical>> = LazyLock::new(|| {
     let w = "A-Za-z0-9_";
     let exts = "ts|tsx|js|mjs|cjs|jsx|py|go|rs|java|kt|rb|php|cs|cpp|c|h|sql|sh|json|ya?ml|toml|md|conf|env|lock";
-    let p = |entity_type, core: String, behind| Lexical { entity_type, re: Regex::new(&format!("{core}(?:[^{w}]|\\z)")).expect("lexical regex"), behind };
+    let p = |entity_type, core: String, behind| Lexical {
+        entity_type,
+        re: Regex::new(&format!("{core}(?:[^{w}]|\\z)")).expect("lexical regex"),
+        behind,
+    };
     vec![
         // paths with a directory and an extension: src/knowledge/extract.ts, ./deploy/nginx.conf
         p("FILE", format!(r"(?:\.{{0,2}}/)?(?:[{w}@.\-]+/)+[{w}.\-]+\.[A-Za-z]{{1,10}}"), path_char),
@@ -163,9 +166,11 @@ pub fn lexical_mentions(title: &str, chunks: &[Chunk]) -> Vec<Mention> {
         if !(3..=120).contains(&n) || name.starts_with(|c: char| c.is_ascii_digit()) {
             return;
         }
-        let m = found
-            .entry(name.to_lowercase())
-            .or_insert_with(|| Mention { name: name.to_string(), entity_type: entity_type.to_string(), chunks: vec![] });
+        let m = found.entry(name.to_lowercase()).or_insert_with(|| Mention {
+            name: name.to_string(),
+            entity_type: entity_type.to_string(),
+            chunks: vec![],
+        });
         if !m.chunks.contains(&idx) {
             m.chunks.push(idx);
         }
@@ -241,14 +246,18 @@ static PREDICATE: LazyLock<Regex> = LazyLock::new(|| Regex::new("^[a-z0-9_]{1,80
 /// The LLM calls for one source: one per window. `known_predicates` are the predicates the space
 /// already uses: the model reuses them, so the same statement lands on the same fact.
 pub fn prompts(title: &str, content: &str, known_predicates: &[String]) -> Vec<Prompt> {
-    let known: Vec<&str> = known_predicates.iter().map(String::as_str).filter(|p| PREDICATE.is_match(p)).take(MAX_KNOWN_PREDICATES).collect();
+    let known: Vec<&str> =
+        known_predicates.iter().map(String::as_str).filter(|p| PREDICATE.is_match(p)).take(MAX_KNOWN_PREDICATES).collect();
     let mut system = knowledge_prompt();
     if !known.is_empty() {
         system.push_str(&format!("\n\nPredicates already used in this knowledge base (reuse one when it fits): {}", known.join(", ")));
     }
     windows(content)
         .into_iter()
-        .map(|w| Prompt { system: system.clone(), user: format!("<source>\n<title>{title}</title>\n<content>\n{w}\n</content>\n</source>") })
+        .map(|w| Prompt {
+            system: system.clone(),
+            user: format!("<source>\n<title>{title}</title>\n<content>\n{w}\n</content>\n</source>"),
+        })
         .collect()
 }
 

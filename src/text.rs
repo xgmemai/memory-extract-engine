@@ -61,8 +61,7 @@ pub fn normalize_predicate(s: &str) -> String {
     }
 }
 
-static VALUE_SEP: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(&format!("[{ws}]*([,;:])[{ws}]*", ws = js::WS_CLASS)).unwrap());
+static VALUE_SEP: LazyLock<Regex> = LazyLock::new(|| Regex::new(&format!("[{ws}]*([,;:])[{ws}]*", ws = js::WS_CLASS)).unwrap());
 
 /// Claim values compare after normalization, so "G6e." and "g6e" are the same value.
 pub fn normalize_value(s: &str) -> String {
@@ -87,11 +86,7 @@ static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\p{L}\p{N}_]+").un
 /// Words for matching: lowercase letters/digits/underscores, minus stopwords. Identifiers stay whole.
 pub fn terms(s: &str) -> Vec<String> {
     let lower = s.to_lowercase();
-    WORD.find_iter(&lower)
-        .map(|m| m.as_str())
-        .filter(|w| len16(w) > 1 && !STOP.contains(w))
-        .map(String::from)
-        .collect()
+    WORD.find_iter(&lower).map(|m| m.as_str()).filter(|w| len16(w) > 1 && !STOP.contains(w)).map(String::from).collect()
 }
 
 /// Jaccard similarity of two term sets, 0..1.

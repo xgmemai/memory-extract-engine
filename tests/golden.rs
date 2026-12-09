@@ -5,7 +5,9 @@ use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
 use xgmem_engine::extract::{self, Chunk};
 use xgmem_engine::rank::{self, RankInput, TimelineItem};
-use xgmem_engine::reconcile::{self, ChunkRef, EntityCandidate, ExistingClaim, ExistingFact, Extraction, PlanInput, SourceInfo, Thresholds};
+use xgmem_engine::reconcile::{
+    self, ChunkRef, EntityCandidate, ExistingClaim, ExistingFact, Extraction, PlanInput, SourceInfo, Thresholds,
+};
 use xgmem_engine::text;
 
 fn golden() -> Value {
@@ -22,9 +24,7 @@ fn same(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Number(x), Value::Number(y)) => close(x.as_f64().unwrap(), y.as_f64().unwrap()),
         (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(a, b)| same(a, b)),
-        (Value::Object(x), Value::Object(y)) => {
-            x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w)))
-        }
+        (Value::Object(x), Value::Object(y)) => x.len() == y.len() && x.iter().all(|(k, v)| y.get(k).is_some_and(|w| same(v, w))),
         _ => a == b,
     }
 }
@@ -96,7 +96,8 @@ fn model_replies() {
     let g = golden();
     let mut bad = 0;
     for c in g["parse"].as_array().unwrap() {
-        let chunks: Vec<Chunk> = de(&json!(c["chunks"].as_array().unwrap().iter().map(|x| json!({"idx": x["idx"], "text": x["text"]})).collect::<Vec<_>>()));
+        let chunks: Vec<Chunk> =
+            de(&json!(c["chunks"].as_array().unwrap().iter().map(|x| json!({"idx": x["idx"], "text": x["text"]})).collect::<Vec<_>>()));
         let got = json!(extract::parse_knowledge(c["reply"].as_str().unwrap(), &chunks));
         // V8's legacy date parser reads some non-dates as dates ("G6e" -> 2000-09-01); the engine
         // rejects them, so a TS date where the engine has none is the expected difference.
@@ -130,7 +131,15 @@ fn reconciliation() {
         let revised: Vec<ExistingClaim> = de(&a["revisedClaims"]);
         let th: Thresholds = de(&a["thresholds"]);
         assert_eq!(json!(reconcile::lookup_names(&ex)), c["lookupNames"]);
-        let p = reconcile::plan(PlanInput { source: &source, chunks: &chunks, extraction: &ex, candidates: &candidates, facts: &facts, revised_claims: &revised, thresholds: th });
+        let p = reconcile::plan(PlanInput {
+            source: &source,
+            chunks: &chunks,
+            extraction: &ex,
+            candidates: &candidates,
+            facts: &facts,
+            revised_claims: &revised,
+            thresholds: th,
+        });
         let mut want = c["plan"].clone();
         let w = want.as_object_mut().unwrap();
         w.remove("source");
