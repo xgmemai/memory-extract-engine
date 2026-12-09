@@ -1,0 +1,77 @@
+# Lint and test on every push and pull request; build the addon for each platform the server runs on.
+# A tag v* also publishes a GitHub release with the .node files (the server's fetch script downloads them).
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo clippy --all-targets --features node -- -D warnings
+      - run: npm test # cargo tests (incl. parity fixtures), release build, Node API tests
+
+  build:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, file: xgmem-engine.linux-x64-gnu.node, native: true }
+          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, file: xgmem-engine.linux-arm64-gnu.node, native: true }
+          - { os: macos-14, target: aarch64-apple-darwin, file: xgmem-engine.darwin-arm64.node, native: true }
+          - { os: macos-14, target: x86_64-apple-darwin, file: xgmem-engine.darwin-x64.node, native: false }
+          - { os: windows-2022, target: x86_64-pc-windows-msvc, file: xgmem-engine.win32-x64.node, native: true }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/build.mjs ${{ matrix.target }}
+      - if: matrix.native
+        run: node --test test/engine.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: (cd dist && sha256sum *.node > SHA256SUMS)
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

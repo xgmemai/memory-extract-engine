@@ -26,10 +26,25 @@ Other targets: `node scripts/build.mjs aarch64-unknown-linux-gnu` (after `rustup
 The linux-x64-gnu build needs glibc 2.34+ (Debian 12 / Ubuntu 22.04 and newer, and the server's
 `node:*-bookworm-slim` image).
 
+## CI and releases
+
+`.github/workflows/ci.yml` checks formatting (`cargo fmt --check`), lints (`cargo clippy -D warnings`,
+with and without the `node` feature) and runs `npm test` on every push and pull request, then builds
+the addon for linux x64/arm64 (glibc), macOS arm64/x64 and Windows x64, testing each native build.
+
+To release, bump `version` in `Cargo.toml` and `package.json`, then tag:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+The tag's workflow run publishes a GitHub release with every `.node` file and `SHA256SUMS`.
+
 ## Use on the server
 
-Copy the `.node` file to `server/engine/` in the xgmem checkout (git-ignored there), or set
-`XGMEM_ENGINE=/path/to/xgmem-engine.linux-x64-gnu.node`. Without an engine, the server runs with
+From the xgmem checkout, `npm run engine:fetch` in `server/` downloads the release build for this
+platform into `server/engine/` (needs a `GITHUB_TOKEN` that can read this repository). Or copy a
+`.node` file there yourself, or set `XGMEM_ENGINE=/path/to/xgmem-engine.linux-x64-gnu.node`. Without an engine, the server runs with
 the knowledge graph off.
 
 The engine reads `XGMEM_KG_ENTITY_MATCH`, `XGMEM_KG_FACT_MATCH`, `XGMEM_KG_VALUE_MATCH` and
