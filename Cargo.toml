@@ -2,6 +2,7 @@
 name = "xgmem-engine"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.82"
 publish = false
 license = "UNLICENSED"
 description = "xgmem memory extractor and knowledge engine (private): extraction, reconciliation and ranking"

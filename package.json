@@ -5,9 +5,15 @@
   "description": "xgmem memory extractor and knowledge engine (compiled Node.js addon)",
   "license": "UNLICENSED",
   "main": "index.js",
-  "files": ["index.js", "*.node"],
-  "engines": { "node": ">=20" },
+  "files": [
+    "index.js",
+    "*.node"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
+    "setup": "sh scripts/setup.sh",
     "build": "node scripts/build.mjs",
     "test": "cargo test && node scripts/build.mjs && node --test test/*.test.mjs"
   }
