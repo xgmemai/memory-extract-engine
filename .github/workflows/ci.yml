@@ -36,8 +36,8 @@ jobs:
         include:
           - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu, file: xgmem-engine.linux-x64-gnu.node, native: true }
           - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu, file: xgmem-engine.linux-arm64-gnu.node, native: true }
-          - { os: macos-14, target: aarch64-apple-darwin, file: xgmem-engine.darwin-arm64.node, native: true }
-          - { os: macos-14, target: x86_64-apple-darwin, file: xgmem-engine.darwin-x64.node, native: false }
+          - { os: macos-latest, target: aarch64-apple-darwin, file: xgmem-engine.darwin-arm64.node, native: true }
+          - { os: macos-latest, target: x86_64-apple-darwin, file: xgmem-engine.darwin-x64.node, native: false }
           - { os: windows-2022, target: x86_64-pc-windows-msvc, file: xgmem-engine.win32-x64.node, native: true }
     runs-on: ${{ matrix.os }}
     steps:
