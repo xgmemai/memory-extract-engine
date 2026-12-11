@@ -23,10 +23,16 @@ use crate::js::{self, len16, slice16, OrderedSet};
 use crate::text::{chunk, normalize_name, normalize_predicate};
 
 /// Bump when extraction output changes: stored extractions of another version are redone.
-pub const EXTRACTION_VERSION: u32 = 1;
+pub const EXTRACTION_VERSION: u32 = 2;
 
-pub const ENTITY_TYPES: [&str; 12] =
-    ["PROJECT", "PERSON", "ORGANIZATION", "PRODUCT", "SERVICE", "COMPONENT", "TECHNOLOGY", "CONCEPT", "FILE", "CONFIG", "CODE", "OTHER"];
+/// Entity types offered to the model: generic, for any kind of team (sales, marketing, HR, engineering...).
+/// FILE, CONFIG and CODE are also what the lexical pass finds.
+pub const ENTITY_TYPES: [&str; 15] = [
+    "PERSON", "ORGANIZATION", "TEAM", "PROJECT", "PRODUCT", "SERVICE", "TOOL", "DOCUMENT", "PLACE", "EVENT", "CONCEPT", "FILE", "CONFIG",
+    "CODE", "OTHER",
+];
+/// Types of extraction version 1, still accepted so stored extractions and older graphs keep theirs.
+const LEGACY_ENTITY_TYPES: [&str; 2] = ["COMPONENT", "TECHNOLOGY"];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Chunk {
@@ -317,7 +323,7 @@ fn entity_of(x: &Value) -> Option<ExtractedEntity> {
         .get("type")
         .and_then(Value::as_str)
         .map(str::to_uppercase)
-        .filter(|t| ENTITY_TYPES.contains(&t.as_str()))
+        .filter(|t| ENTITY_TYPES.contains(&t.as_str()) || LEGACY_ENTITY_TYPES.contains(&t.as_str()))
         .unwrap_or_else(|| "OTHER".into());
     let aliases = match o.get("aliases") {
         Some(Value::Array(a)) if a.len() <= 10 => a.iter().map(|v| req_str(Some(v), 120)).collect::<Option<Vec<_>>>().unwrap_or_default(),
