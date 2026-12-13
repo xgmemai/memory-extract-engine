@@ -28,8 +28,21 @@ pub const EXTRACTION_VERSION: u32 = 2;
 /// Entity types offered to the model: generic, for any kind of team (sales, marketing, HR, engineering...).
 /// FILE, CONFIG and CODE are also what the lexical pass finds.
 pub const ENTITY_TYPES: [&str; 15] = [
-    "PERSON", "ORGANIZATION", "TEAM", "PROJECT", "PRODUCT", "SERVICE", "TOOL", "DOCUMENT", "PLACE", "EVENT", "CONCEPT", "FILE", "CONFIG",
-    "CODE", "OTHER",
+    "PERSON",
+    "ORGANIZATION",
+    "TEAM",
+    "PROJECT",
+    "PRODUCT",
+    "SERVICE",
+    "TOOL",
+    "DOCUMENT",
+    "PLACE",
+    "EVENT",
+    "CONCEPT",
+    "FILE",
+    "CONFIG",
+    "CODE",
+    "OTHER",
 ];
 /// Types of extraction version 1, still accepted so stored extractions and older graphs keep theirs.
 const LEGACY_ENTITY_TYPES: [&str; 2] = ["COMPONENT", "TECHNOLOGY"];

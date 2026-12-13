@@ -40,6 +40,10 @@ jobs:
           - { os: macos-latest, target: x86_64-apple-darwin, file: xgmem-engine.darwin-x64.node, native: false }
           - { os: windows-2022, target: x86_64-pc-windows-msvc, file: xgmem-engine.win32-x64.node, native: true }
     runs-on: ${{ matrix.os }}
+    # macOS runners are not always available to this repository ("not acquired" after 15 minutes);
+    # a missing macOS build must not block the release of the others.
+    timeout-minutes: 30
+    continue-on-error: ${{ startsWith(matrix.os, 'macos') }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -61,7 +65,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Runs even when an optional (macOS) build did not, as long as the run was not cancelled; the
+    # step below refuses to publish without the Linux builds the server needs.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
     needs: build
     runs-on: ubuntu-22.04
     permissions:
@@ -71,6 +77,11 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - run: |
+          for f in xgmem-engine.linux-x64-gnu.node xgmem-engine.linux-arm64-gnu.node; do
+            test -f "dist/$f" || { echo "missing $f"; exit 1; }
+          done
+          ls dist
       - run: (cd dist && sha256sum *.node > SHA256SUMS)
       - env:
           GH_TOKEN: ${{ github.token }}
