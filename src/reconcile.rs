@@ -20,6 +20,11 @@ fn is_open(s: &str) -> bool {
     OPEN.contains(&s)
 }
 
+/// Some source states both values, so they are parts of a list ("three parts: ..."), not rivals.
+fn stated_together(a: &ExistingClaim, b: &ExistingClaim) -> bool {
+    a.source_ids.iter().any(|s| b.source_ids.contains(s))
+}
+
 #[derive(Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceInfo {
@@ -390,7 +395,7 @@ pub struct Relation {
 #[serde(rename_all = "camelCase")]
 pub struct Decision {
     pub claim_id: String,
-    /// create | reinforce | supersede | dispute | historical | revised
+    /// create | reinforce | supersede | dispute | historical | planned | revised
     pub action: &'static str,
 }
 
@@ -533,6 +538,13 @@ pub fn plan(a: PlanInput<'_>) -> Plan {
         }
     };
     let mut touched: HashSet<String> = HashSet::new();
+    // Undated current values this source gives for one property: a list, unless it says one replaced another.
+    let listed: HashSet<(String, &str, &str, String)> = ex
+        .claims
+        .iter()
+        .filter(|c| !c.change && c.valid_from.is_none() && c.state.is_none())
+        .map(|c| (normalize_name(&c.subject), c.predicate.as_str(), c.scope.as_deref().unwrap_or(""), normalize_value(&c.object)))
+        .collect();
 
     for c in &ex.claims {
         let Some(subject) = res.get(&normalize_name(&c.subject)) else { continue };
@@ -667,6 +679,39 @@ pub fn plan(a: PlanInput<'_>) -> Plan {
                 continue; // withdrawn claims stay withdrawn
             }
         }
+        // A plan is recorded but never replaces or disputes what holds now, and planning something that is
+        // already true changes nothing.
+        if c.state.as_deref() == Some("planned") {
+            let kept = facts[fi].claims[ci].status.clone();
+            let (result, action) =
+                if same.is_some() && kept != "PLANNED" { (kept, "reinforce") } else { ("PLANNED".to_string(), "planned") };
+            if result == "PLANNED" {
+                set_status(&mut facts, &mut status, &claim_id, "PLANNED", None, None);
+            }
+            p.decisions.retain(|d| d.claim_id != claim_id);
+            p.decisions.push(Decision { claim_id, action });
+            continue;
+        }
+        // It held at an earlier stage: history, older than any value that holds now.
+        if c.state.as_deref() == Some("past") {
+            let now: Vec<ExistingClaim> =
+                facts[fi].claims.iter().filter(|x| fact_one && x.claim_id != claim_id && is_open(&x.status)).cloned().collect();
+            let until = now.iter().filter_map(|x| x.valid_from.clone()).min();
+            for o in &now {
+                if !p.supersedes.iter().any(|e| e.from == o.claim_id && e.to == claim_id) {
+                    p.supersedes.push(Supersedes { from: o.claim_id.clone(), to: claim_id.clone() });
+                }
+            }
+            set_status(&mut facts, &mut status, &claim_id, "HISTORICAL", until, Some("stated_as_past"));
+            p.decisions.retain(|d| d.claim_id != claim_id);
+            p.decisions.push(Decision { claim_id, action: "historical" });
+            continue;
+        }
+        // What was planned is now stated as true: that is the change, even if the source does not say so.
+        let change = c.change || same.as_ref().is_some_and(|s| s.status == "PLANNED");
+        let in_list =
+            |norm: &str| listed.contains(&(normalize_name(&c.subject), c.predicate.as_str(), scope_key.as_str(), norm.to_string()));
+        let mine_listed = in_list(&value_norm);
         let mine_confidence = facts[fi].claims[ci].confidence;
         let mut result = if mine_confidence >= th.min_confidence { "ACTIVE" } else { "UNVERIFIED" };
         let mut valid_until: Option<String> = None;
@@ -678,7 +723,14 @@ pub fn plan(a: PlanInput<'_>) -> Plan {
                 if o.claim_id == claim_id || !is_open(&o.status) {
                     continue;
                 }
-                match compare_claims(c.valid_from.as_deref(), c.change, &o, source.supersedes_id.as_deref()) {
+                if mine_listed && !change && in_list(&o.value_norm) {
+                    continue; // both are in this source's list
+                }
+                let order = compare_claims(c.valid_from.as_deref(), change, &o, source.supersedes_id.as_deref());
+                if order == Order::Conflict && stated_together(&facts[fi].claims[ci], &o) {
+                    continue;
+                }
+                match order {
                     Order::Newer => {
                         let until = c.valid_from.clone().unwrap_or_else(|| source.observed_at.clone());
                         set_status(&mut facts, &mut status, &o.claim_id, "SUPERSEDED", Some(until), Some("superseded"));
@@ -715,7 +767,12 @@ pub fn plan(a: PlanInput<'_>) -> Plan {
             let claims = &facts[fi].claims;
             if result != "HISTORICAL"
                 && claims.iter().any(|x| x.claim_id == claim_id && x.status == "DISPUTED")
-                && claims.iter().any(|x| x.claim_id != claim_id && x.status == "DISPUTED")
+                && claims.iter().any(|x| {
+                    x.claim_id != claim_id
+                        && x.status == "DISPUTED"
+                        && !stated_together(x, &claims[ci])
+                        && !(mine_listed && in_list(&x.value_norm))
+                })
             {
                 result = "DISPUTED";
             }
@@ -733,7 +790,7 @@ pub fn plan(a: PlanInput<'_>) -> Plan {
     // An edited memory: what the previous version said and this one no longer does is history now.
     for o in a.revised_claims {
         let current = status.get(&o.claim_id).map_or(o.status.as_str(), |s| s.0.as_str());
-        if touched.contains(&o.claim_id) || !is_open(current) {
+        if touched.contains(&o.claim_id) || !(is_open(current) || current == "PLANNED") {
             continue;
         }
         if !o.source_ids.iter().all(|s| Some(s.as_str()) == source.supersedes_id.as_deref()) {

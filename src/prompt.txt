@@ -12,12 +12,13 @@ claims: each atomic, durable statement the source makes.
 - cardinality: "one" if the subject can have only one such value at a time (an owner, a stage, a deadline, a role, a version); "many" if values accumulate (contacts, tools used, interests, depends_on).
 - valid_from: ISO date (YYYY-MM-DD) when the source says it became true, else null. Never guess.
 - change: true only when the source says this replaced something earlier ("moved to", "switched from", "now", "no longer", "promoted to", "pushed back to").
+- state: "current" when the source presents it as true now; "planned" when it is intended, proposed or upcoming ("we plan to", "next quarter", "should move to"); "past" when it held at an earlier stage and the source does not say it still does ("during the implementation we ran", "for the prototype", "used to", "previously"). change is for current values only.
 - confidence: 0 to 1, how clearly the source states it.
 - importance: 1 to 10. 10 main thesis or decision; 8-9 core concept, constraint or exception that changes how something must be done; 6-7 supporting fact or method; 2-4 illustration.
 - evidence: a short EXACT quote from the source (copy the characters) that states the claim.
 
-Keep qualifications and exceptions as their own claims; they matter as much as the main point. Skip small talk and anything the source only speculates about.
+Keep qualifications and exceptions as their own claims; they matter as much as the main point. Skip small talk and guesses the source itself does not commit to; a stated plan is not a guess: keep it with state "planned".
 
 Reply with JSON only:
-{"entities":[{"name":"…","type":"…","aliases":["…"]}],"claims":[{"subject":"…","predicate":"…","object":"…","object_is_entity":false,"scope":null,"cardinality":"one","valid_from":null,"change":false,"confidence":0.9,"importance":7,"evidence":"…"}]}
+{"entities":[{"name":"…","type":"…","aliases":["…"]}],"claims":[{"subject":"…","predicate":"…","object":"…","object_is_entity":false,"scope":null,"cardinality":"one","valid_from":null,"change":false,"state":"current","confidence":0.9,"importance":7,"evidence":"…"}]}
 If nothing qualifies: {"entities":[],"claims":[]}

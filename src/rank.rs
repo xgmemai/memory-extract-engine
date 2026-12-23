@@ -39,6 +39,7 @@ pub fn status_weight(status: &str) -> f64 {
         "ACTIVE" => 1.0,
         "UNVERIFIED" => 0.7,
         "DISPUTED" => 0.6,
+        "PLANNED" => 0.5,
         "HISTORICAL" => 0.25,
         "SUPERSEDED" => 0.2,
         _ => 0.0,

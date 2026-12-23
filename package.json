@@ -1,6 +1,6 @@
 {
   "name": "@xgmem/engine",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "xgmem memory extractor and knowledge engine (compiled Node.js addon)",
   "license": "UNLICENSED",

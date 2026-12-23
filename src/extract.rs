@@ -23,7 +23,7 @@ use crate::js::{self, len16, slice16, OrderedSet};
 use crate::text::{chunk, normalize_name, normalize_predicate};
 
 /// Bump when extraction output changes: stored extractions of another version are redone.
-pub const EXTRACTION_VERSION: u32 = 2;
+pub const EXTRACTION_VERSION: u32 = 3;
 
 /// Entity types offered to the model: generic, for any kind of team (sales, marketing, HR, engineering...).
 /// FILE, CONFIG and CODE are also what the lexical pass finds.
@@ -80,6 +80,9 @@ pub struct ExtractedClaim {
     pub valid_from: Option<String>,
     /// The source says this replaced an earlier value ("moved to", "now uses").
     pub change: bool,
+    /// "planned" (intended, not true yet) or "past" (held at an earlier stage); None = true now.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
     pub confidence: f64,
     pub importance: f64,
     /// Exact quote from the source, verified.
@@ -354,9 +357,20 @@ struct RawClaim {
     cardinality: String,
     valid_from: Option<String>,
     change: bool,
+    state: Option<String>,
     confidence: f64,
     importance: f64,
     evidence: Option<String>,
+}
+
+/// Models also write "proposed", "future", "former"...; anything unknown counts as current.
+fn state_of(v: Option<&Value>) -> Option<String> {
+    let s = opt_str(v, 20)?.to_ascii_lowercase();
+    match s.as_str() {
+        "planned" | "proposed" | "future" | "upcoming" => Some("planned".into()),
+        "past" | "former" | "previous" | "historical" => Some("past".into()),
+        _ => None,
+    }
 }
 
 fn claim_of(x: &Value) -> Option<RawClaim> {
@@ -373,6 +387,7 @@ fn claim_of(x: &Value) -> Option<RawClaim> {
         },
         valid_from: opt_str(o.get("valid_from"), 40),
         change: flag(o.get("change")),
+        state: state_of(o.get("state")),
         confidence: num(o.get("confidence"), 0.0, 1.0, 0.5),
         importance: num(o.get("importance"), 1.0, 10.0, 5.0),
         evidence: opt_str(o.get("evidence"), 600),
@@ -468,6 +483,7 @@ pub fn parse_knowledge(reply: &str, chunks: &[Chunk]) -> Knowledge {
             cardinality: c.cardinality,
             valid_from: iso_date(c.valid_from.as_deref()),
             change: c.change,
+            state: c.state,
             confidence: js::round(confidence * 1000.0) / 1000.0,
             importance: js::round(c.importance),
             evidence,
