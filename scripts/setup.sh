@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # One-step setup for the engine on Linux and macOS: installs Rust if missing (rustup), checks Node,
-# runs the tests, builds the addon, and optionally installs it into an xgmem checkout.
+# runs the tests, builds the addon, and optionally installs it into a FlashMemory checkout.
 #
 #   sh scripts/setup.sh                          test + build
 #   sh scripts/setup.sh --skip-tests             build only
@@ -16,7 +16,7 @@ install_to=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-tests) skip_tests=1 ;;
-    --install) install_to="${2:?--install needs the path of an xgmem checkout}"; shift ;;
+    --install) install_to="${2:?--install needs the path of a FlashMemory checkout}"; shift ;;
     -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
@@ -66,16 +66,19 @@ else
   say "Testing and building (cargo test, release build, Node API tests)"
   npm test
 fi
-file=$(ls -t xgmem-engine.*.node | head -n 1)
+file=$(ls -t flashmemory-engine.*.node | head -n 1)
 say "Built $file"
 
-# 5. Install into an xgmem checkout
+# 5. Install into a FlashMemory checkout
 if [ -n "$install_to" ]; then
   dest="$install_to/server/engine"
-  [ -d "$install_to/server" ] || { echo "$install_to does not look like an xgmem checkout (no server/ folder)" >&2; exit 1; }
+  [ -d "$install_to/server" ] || { echo "$install_to does not look like a FlashMemory checkout (no server/ folder)" >&2; exit 1; }
   mkdir -p "$dest"
   # copy then rename: a running server keeps the file it loaded instead of crashing on a rewrite
-  cp "$file" "$dest/.$file.tmp"
-  mv -f "$dest/.$file.tmp" "$dest/$file"
-  say "Installed to $dest/$file (restart the server to load it)"
+  name="$file"
+  # a server from before the rename looks for xgmem-engine.*
+  grep -q flashmemory-engine "$install_to/server/src/knowledge/engine.ts" 2>/dev/null || name="xgmem-engine.${file#flashmemory-engine.}"
+  cp "$file" "$dest/.$name.tmp"
+  mv -f "$dest/.$name.tmp" "$dest/$name"
+  say "Installed to $dest/$name (restart the server to load it)"
 fi

@@ -32,12 +32,12 @@ test("text: normalization, ids, safe full-text queries", () => {
 });
 
 test("extractor: chunks, identifiers and prompts", () => {
-  const content = "The floor is XGMEM_MIN_SIMILARITY in src/memories.ts; see `embedMemory` and memory_chunks. Not a password_hash_value… nor `two words`.";
+  const content = "The floor is FLASHMEMORY_MIN_SIMILARITY in src/memories.ts; see `embedMemory` and memory_chunks. Not a password_hash_value… nor `two words`.";
   const p = E.prepare({ title: "Search floor", content, knownPredicates: ["uses_database", "Not A Predicate"] });
   assert.equal(p.version, E.extractionVersion());
   assert.deepEqual(p.chunks, [{ idx: 0, text: content }]);
   const by = Object.fromEntries(p.mentions.map((x) => [x.name, x.type]));
-  assert.equal(by["XGMEM_MIN_SIMILARITY"], "CONFIG");
+  assert.equal(by["FLASHMEMORY_MIN_SIMILARITY"], "CONFIG");
   assert.equal(by["src/memories.ts"], "FILE");
   assert.equal(by["embedMemory"], "CODE");
   assert.equal(by["memory_chunks"], "CODE");
@@ -166,12 +166,15 @@ test("reconcile: low confidence is unverified", () => {
 });
 
 test("reconcile: thresholds come from the environment", () => {
-  process.env.XGMEM_KG_MIN_CONFIDENCE = "0.95";
-  try {
-    const p = run([claim({ confidence: 0.9 })], { candidates: [] });
-    assert.equal(statusOf(p, p.claims[0].claimId), "UNVERIFIED");
-  } finally {
-    delete process.env.XGMEM_KG_MIN_CONFIDENCE;
+  // XGMEM_* is the name before the rename; it still works, and the new name wins when both are set
+  for (const env of [{ FLASHMEMORY_KG_MIN_CONFIDENCE: "0.95" }, { XGMEM_KG_MIN_CONFIDENCE: "0.95" }, { FLASHMEMORY_KG_MIN_CONFIDENCE: "0.95", XGMEM_KG_MIN_CONFIDENCE: "0.1" }]) {
+    Object.assign(process.env, env);
+    try {
+      const p = run([claim({ confidence: 0.9 })], { candidates: [] });
+      assert.equal(statusOf(p, p.claims[0].claimId), "UNVERIFIED");
+    } finally {
+      for (const k of Object.keys(env)) delete process.env[k];
+    }
   }
 });
 
@@ -202,8 +205,8 @@ test("retrieve: ranking formula, status weights, query names", () => {
   assert.ok(E.rank({ ...base, supportCount: 3 }).C > r.C, "more sources, more evidence");
   assert.ok(E.rank({ ...base, status: "SUPERSEDED" }).score < E.rank({ ...base, status: "DISPUTED" }).score);
   assert.ok(E.rank({ ...base, observedAt: "2020-01-01T00:00:00Z" }).T < r.T, "older is less fresh");
-  const n = E.queryNames("What does `XGMEM_MIN_SIMILARITY` do in the Payments Service?");
-  assert.ok(n.identifiers.includes("xgmem_min_similarity"));
+  const n = E.queryNames("What does `FLASHMEMORY_MIN_SIMILARITY` do in the Payments Service?");
+  assert.ok(n.identifiers.includes("flashmemory_min_similarity"));
   assert.ok(n.names.includes("payments service"));
 });
 

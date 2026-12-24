@@ -1,5 +1,5 @@
-//! xgmem engine: the memory extractor, the reconciliation engine and the retrieval math, compiled
-//! into a Node.js addon (`--features node`) that the xgmem server loads at runtime.
+//! FlashMemory engine: the memory extractor, the reconciliation engine and the retrieval math, compiled
+//! into a Node.js addon (`--features node`) that the FlashMemory server loads at runtime.
 
 pub mod extract;
 pub mod js;

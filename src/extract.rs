@@ -142,7 +142,7 @@ static LEXICAL: LazyLock<Vec<Lexical>> = LazyLock::new(|| {
         p("FILE", format!(r"(?:\.{{0,2}}/)?(?:[{w}@.\-]+/)+[{w}.\-]+\.[A-Za-z]{{1,10}}"), path_char),
         // bare file names with a code/config extension: memories.ts, docker-compose.yml
         p("FILE", format!(r"[{w}\-]+\.(?:{exts})"), path_char),
-        // CONSTANT_CASE config keys and env vars: XGMEM_MIN_SIMILARITY, DATABASE_URL
+        // CONSTANT_CASE config keys and env vars: FLASHMEMORY_MIN_SIMILARITY, DATABASE_URL
         p("CONFIG", "[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+".into(), word),
         // snake_case identifiers (two parts or more): memory_chunks, xg_spaces
         p("CODE", "[a-z][a-z0-9]*(?:_[a-z0-9]+)+".into(), word),
@@ -524,10 +524,10 @@ mod tests {
 
     #[test]
     fn lexical_identifiers() {
-        let content = "The floor is XGMEM_MIN_SIMILARITY in src/memories.ts; see `embedMemory` and memory_chunks. Not a password_hash_value\u{2026} nor `two words`.";
+        let content = "The floor is FLASHMEMORY_MIN_SIMILARITY in src/memories.ts; see `embedMemory` and memory_chunks. Not a password_hash_value\u{2026} nor `two words`.";
         let m = lexical_mentions("Search floor", &chunks_of(content));
         let ty = |n: &str| m.iter().find(|x| x.name == n).map(|x| x.entity_type.as_str());
-        assert_eq!(ty("XGMEM_MIN_SIMILARITY"), Some("CONFIG"));
+        assert_eq!(ty("FLASHMEMORY_MIN_SIMILARITY"), Some("CONFIG"));
         assert_eq!(ty("src/memories.ts"), Some("FILE"));
         assert_eq!(ty("embedMemory"), Some("CODE"));
         assert_eq!(ty("memory_chunks"), Some("CODE"));

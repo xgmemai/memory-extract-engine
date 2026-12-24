@@ -29,7 +29,7 @@ fn stated_together(a: &ExistingClaim, b: &ExistingClaim) -> bool {
 #[serde(rename_all = "camelCase")]
 pub struct SourceInfo {
     pub source_id: String,
-    /// When xgmem learned it (from the ledger, so rebuilds are identical). ISO.
+    /// When FlashMemory learned it (from the ledger, so rebuilds are identical). ISO.
     pub observed_at: String,
     /// The source this one revises (previous memory version).
     #[serde(default)]
@@ -96,7 +96,7 @@ pub struct Thresholds {
 }
 
 fn env_num(k: &str, d: f64) -> f64 {
-    match std::env::var(k) {
+    match std::env::var(format!("FLASHMEMORY_KG_{k}")).or_else(|_| std::env::var(format!("XGMEM_KG_{k}"))) {
         Ok(v) if !v.is_empty() => {
             let n = js::string_to_number(&v);
             if n.is_finite() {
@@ -110,13 +110,14 @@ fn env_num(k: &str, d: f64) -> f64 {
 }
 
 impl Thresholds {
-    /// Starting heuristics, overridable with XGMEM_KG_* variables. Precision matters more than recall.
+    /// Starting heuristics, overridable with FLASHMEMORY_KG_* variables (XGMEM_KG_*, the names before the
+    /// rename, still work). Precision matters more than recall.
     pub fn from_env() -> Self {
         Self {
-            entity_match: env_num("XGMEM_KG_ENTITY_MATCH", 0.9),
-            fact_match: env_num("XGMEM_KG_FACT_MATCH", 0.75),
-            value_match: env_num("XGMEM_KG_VALUE_MATCH", 0.88),
-            min_confidence: env_num("XGMEM_KG_MIN_CONFIDENCE", 0.5),
+            entity_match: env_num("ENTITY_MATCH", 0.9),
+            fact_match: env_num("FACT_MATCH", 0.75),
+            value_match: env_num("VALUE_MATCH", 0.88),
+            min_confidence: env_num("MIN_CONFIDENCE", 0.5),
         }
     }
 }

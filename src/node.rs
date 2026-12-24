@@ -16,11 +16,11 @@ use crate::reconcile::{self, ChunkRef, EntityCandidate, ExistingClaim, ExistingF
 use crate::text;
 
 fn input<T: DeserializeOwned>(what: &str, v: String) -> Result<T> {
-    serde_json::from_str(&v).map_err(|e| Error::from_reason(format!("xgmem-engine: invalid {what}: {e}")))
+    serde_json::from_str(&v).map_err(|e| Error::from_reason(format!("flashmemory-engine: invalid {what}: {e}")))
 }
 
 fn output<T: Serialize>(v: &T) -> Result<String> {
-    serde_json::to_string(v).map_err(|e| Error::from_reason(format!("xgmem-engine: {e}")))
+    serde_json::to_string(v).map_err(|e| Error::from_reason(format!("flashmemory-engine: {e}")))
 }
 
 /// The extraction format version; stored extractions of another version are redone.

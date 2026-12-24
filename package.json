@@ -1,8 +1,8 @@
 {
-  "name": "@xgmem/engine",
+  "name": "@flashmemory/engine",
   "version": "0.3.0",
   "private": true,
-  "description": "xgmem memory extractor and knowledge engine (compiled Node.js addon)",
+  "description": "FlashMemory's memory extractor and knowledge engine (compiled Node.js addon)",
   "license": "UNLICENSED",
   "main": "index.js",
   "files": [

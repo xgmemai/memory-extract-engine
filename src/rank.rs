@@ -174,8 +174,8 @@ mod tests {
         let r = rank(&base);
         assert!((r.score - (0.45 + 0.2 + 0.15 * 0.6 + 0.1 + 0.1)).abs() < 1e-9);
         assert!(rank(&RankInput { support_count: 3.0, ..base.clone() }).C > r.C);
-        let n = query_names("What does `XGMEM_MIN_SIMILARITY` do in the Payments Service?");
-        assert!(n.identifiers.contains(&"xgmem_min_similarity".to_string()));
+        let n = query_names("What does `FLASHMEMORY_MIN_SIMILARITY` do in the Payments Service?");
+        assert!(n.identifiers.contains(&"flashmemory_min_similarity".to_string()));
         assert!(n.names.contains(&"payments service".to_string()));
     }
 }

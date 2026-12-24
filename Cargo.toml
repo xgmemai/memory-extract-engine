@@ -1,11 +1,11 @@
 [package]
-name = "xgmem-engine"
+name = "flashmemory-engine"
 version = "0.3.0"
 edition = "2021"
 rust-version = "1.82"
 publish = false
 license = "UNLICENSED"
-description = "xgmem memory extractor and knowledge engine (private): extraction, reconciliation and ranking"
+description = "FlashMemory's memory extractor and knowledge engine: extraction, reconciliation and ranking"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

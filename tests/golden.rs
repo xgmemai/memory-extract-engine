@@ -1,14 +1,14 @@
 //! Parity with the TypeScript engine this crate replaced: tests/fixtures/golden.json holds its outputs
 //! over a deterministic corpus (regenerate with tests/fixtures/golden.cjs against the old build).
 
-use serde::de::DeserializeOwned;
-use serde_json::{json, Value};
-use xgmem_engine::extract::{self, Chunk};
-use xgmem_engine::rank::{self, RankInput, TimelineItem};
-use xgmem_engine::reconcile::{
+use flashmemory_engine::extract::{self, Chunk};
+use flashmemory_engine::rank::{self, RankInput, TimelineItem};
+use flashmemory_engine::reconcile::{
     self, ChunkRef, EntityCandidate, ExistingClaim, ExistingFact, Extraction, PlanInput, SourceInfo, Thresholds,
 };
-use xgmem_engine::text;
+use flashmemory_engine::text;
+use serde::de::DeserializeOwned;
+use serde_json::{json, Value};
 
 fn golden() -> Value {
     serde_json::from_str(include_str!("fixtures/golden.json")).unwrap()

@@ -1,5 +1,5 @@
-// The xgmem engine for Node: loads the compiled addon for this platform
-// (xgmem-engine.<platform>-<arch>[-gnu|-musl].node, or XGMEM_ENGINE) and gives it an object API.
+// The FlashMemory engine for Node: loads the compiled addon for this platform
+// (flashmemory-engine.<platform>-<arch>[-gnu|-musl].node, or FLASHMEMORY_ENGINE) and gives it an object API.
 const path = require("node:path");
 
 function libc() {
@@ -10,7 +10,7 @@ function libc() {
     return "-gnu";
   }
 }
-const native = require(process.env.XGMEM_ENGINE || path.join(__dirname, `xgmem-engine.${process.platform}-${process.arch}${libc()}.node`));
+const native = require(process.env.FLASHMEMORY_ENGINE || process.env.XGMEM_ENGINE || path.join(__dirname, `flashmemory-engine.${process.platform}-${process.arch}${libc()}.node`));
 const call = (f) => (x) => JSON.parse(f(JSON.stringify(x)));
 const rankMany = call(native.rankJson);
 
